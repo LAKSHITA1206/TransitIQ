@@ -1,0 +1,428 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  ArrowDownUp,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  BusFront,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock3,
+  Globe2,
+  MapPin,
+  Menu,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrainFront,
+  UsersRound,
+  X,
+} from 'lucide-react';
+
+type TravelMode = 'Train' | 'Bus';
+type Page = 'home' | 'journeys' | 'destinations' | 'network' | 'about';
+
+type Journey = {
+  operator: string;
+  mode: TravelMode;
+  from: string;
+  to: string;
+  code: string;
+  duration: string;
+  fare: string;
+  accent: string;
+};
+
+const heroImage =
+  'https://images.pexels.com/photos/7938364/pexels-photo-7938364.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+const stationImage =
+  'https://images.pexels.com/photos/17315130/pexels-photo-17315130.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+const coastImage =
+  'https://images.pexels.com/photos/12355020/pexels-photo-12355020.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+
+const journeys: Journey[] = [
+  { operator: 'Eurostar', mode: 'Train', from: 'London', to: 'Paris', code: 'ES 9014', duration: '2h 16m', fare: 'from £49', accent: 'blue' },
+  { operator: 'SBB · Glacier Express', mode: 'Train', from: 'Zürich', to: 'Chur', code: 'IC 3 561', duration: '1h 15m', fare: 'from CHF 38', accent: 'sand' },
+  { operator: 'National Express', mode: 'Bus', from: 'Manchester', to: 'Edinburgh', code: 'NX 590', duration: '5h 10m', fare: 'from £24', accent: 'green' },
+  { operator: 'Renfe', mode: 'Train', from: 'Madrid', to: 'Barcelona', code: 'AVE 03162', duration: '2h 30m', fare: 'from €39', accent: 'blue' },
+];
+
+type DestinationCategory = 'All' | 'Coast' | 'City' | 'Mountain';
+type DestinationRegion = 'All' | 'Southern Europe' | 'Central Europe' | 'Western Europe';
+
+type Destination = {
+  name: string;
+  category: Exclude<DestinationCategory, 'All'>;
+  region: Exclude<DestinationRegion, 'All'>;
+  image: string;
+  route: string;
+  note: string;
+};
+
+const destinationCatalog: Destination[] = [
+  { name: 'Amalfi Coast', category: 'Coast', region: 'Southern Europe', image: coastImage, route: 'Naples · Sorrento · Salerno', note: 'Salt air, slow mornings' },
+  { name: 'Vienna', category: 'City', region: 'Central Europe', image: stationImage, route: 'From €29 by rail', note: 'New corners, late arrivals' },
+  { name: 'Swiss Alps', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'Zürich · Chur · Tirano', note: 'Panoramic routes, clear air' },
+  { name: 'Paris', category: 'City', region: 'Western Europe', image: stationImage, route: 'London · Paris · Amsterdam', note: 'A classic, seen differently' },
+  { name: 'Cornwall', category: 'Coast', region: 'Western Europe', image: coastImage, route: 'London · Exeter · St Ives', note: 'Clifftops and open water' },
+  { name: 'Chur', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'From CHF 38 by rail', note: 'The long way around' },
+];
+
+const navItems: { label: string; page: Page }[] = [
+  { label: 'Journeys', page: 'journeys' },
+  { label: 'Destinations', page: 'destinations' },
+  { label: 'Our network', page: 'network' },
+  { label: 'About us', page: 'about' },
+];
+
+function getPageFromPath(pathname: string): Page {
+  const path = pathname.replace('/', '');
+  return navItems.some((item) => item.page === path) ? (path as Page) : 'home';
+}
+
+function App() {
+  const [page, setPage] = useState<Page>(() => getPageFromPath(window.location.pathname));
+  const [travelMode, setTravelMode] = useState<TravelMode>('Train');
+  const [from, setFrom] = useState('London St Pancras');
+  const [to, setTo] = useState('Paris Gare du Nord');
+  const [passengers, setPassengers] = useState(1);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => setPage(getPageFromPath(window.location.pathname));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = (nextPage: Page) => {
+    setPage(nextPage);
+    window.history.pushState({}, '', nextPage === 'home' ? '/' : `/${nextPage}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setShowMobileMenu(false);
+  };
+
+  const swapLocations = () => {
+    setFrom(to);
+    setTo(from);
+  };
+
+  const searchJourneys = () => {
+    if (!from.trim() || !to.trim()) {
+      setNotice('Add a departure and destination to search.');
+      window.setTimeout(() => setNotice(''), 4200);
+      return;
+    }
+
+    setSearching(true);
+    window.setTimeout(() => {
+      setSearching(false);
+      setNotice(`Showing ${travelMode.toLowerCase()} journeys from ${from.split(' ')[0]} to ${to.split(' ')[0]}.`);
+      window.setTimeout(() => setNotice(''), 4200);
+    }, 650);
+  };
+
+  const bookingProps: BookingPanelProps = {
+    travelMode,
+    setTravelMode,
+    from,
+    to,
+    setFrom,
+    setTo,
+    passengers,
+    setPassengers,
+    swapLocations,
+    searchJourneys,
+    searching,
+  };
+
+  return (
+    <main className="site-shell">
+      <div className="page-transition" key={page}>
+        {page === 'home' && <HomePage onNavigate={navigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} bookingProps={bookingProps} />}
+        {page === 'journeys' && <JourneysPage onNavigate={navigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} bookingProps={bookingProps} />}
+        {page === 'destinations' && <DestinationsPage onNavigate={navigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} />}
+        {page === 'network' && <NetworkPage onNavigate={navigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} />}
+        {page === 'about' && <AboutPage onNavigate={navigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} />}
+      </div>
+      {notice && <div className="search-notice"><Check size={16} /> {notice}</div>}
+    </main>
+  );
+}
+
+type HeaderProps = {
+  page: Page;
+  onNavigate: (page: Page) => void;
+  showMobileMenu: boolean;
+  setShowMobileMenu: (show: boolean) => void;
+  transparent?: boolean;
+};
+
+function SiteHeader({ page, onNavigate, showMobileMenu, setShowMobileMenu, transparent = false }: HeaderProps) {
+  return (
+    <header className={`topbar ${transparent ? '' : 'subpage-topbar'}`}>
+      <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onNavigate('home'); }} aria-label="TransitIQ home">
+        <span className="brand-mark"><span /><span /><span /></span>
+        <span>Transit<span>IQ</span></span>
+      </a>
+      <nav className={`main-nav ${showMobileMenu ? 'is-open' : ''}`} aria-label="Primary navigation">
+        {navItems.map((item) => (
+          <a className={page === item.page ? 'active' : ''} href={`/${item.page}`} key={item.page} onClick={(event) => { event.preventDefault(); onNavigate(item.page); }}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <div className="topbar-actions">
+        <button className="language-button" type="button"><span className="language-dot" /> EN <ChevronDown size={13} /></button>
+        <button className="text-button" type="button">Sign in</button>
+        <button className="outline-button compact" type="button">Join TransitIQ</button>
+      </div>
+      <button className="mobile-menu-button" type="button" onClick={() => setShowMobileMenu(!showMobileMenu)} aria-label="Toggle navigation">
+        {showMobileMenu ? <X size={22} /> : <Menu size={22} />}
+      </button>
+    </header>
+  );
+}
+
+type PageFrameProps = Omit<HeaderProps, 'transparent'>;
+
+function PageFrame({ children, page, onNavigate, showMobileMenu, setShowMobileMenu, className = '' }: PageFrameProps & { children: ReactNode; className?: string }) {
+  return (
+    <div className={`page-frame ${className}`}>
+      <SiteHeader page={page} onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} />
+      {children}
+    </div>
+  );
+}
+
+type HomePageProps = {
+  onNavigate: (page: Page) => void;
+  showMobileMenu: boolean;
+  setShowMobileMenu: (show: boolean) => void;
+  bookingProps: BookingPanelProps;
+};
+
+function useReveal() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !('IntersectionObserver' in window)) {
+      setIsVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setIsVisible(true);
+        observer.unobserve(element);
+      }
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, isVisible };
+}
+
+function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const { ref, isVisible } = useReveal();
+  const style = { '--reveal-delay': `${delay}ms` } as CSSProperties;
+
+  return <div ref={ref} className={`reveal ${isVisible ? 'is-visible' : ''} ${className}`} style={style}>{children}</div>;
+}
+
+function HomePage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingProps }: HomePageProps) {
+  const heroRef = useRef<HTMLElement>(null);
+
+  const handleHeroPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!heroRef.current || event.pointerType === 'touch') return;
+    const bounds = heroRef.current.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 10;
+    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 7;
+    heroRef.current.style.setProperty('--pointer-x', `${x}px`);
+    heroRef.current.style.setProperty('--pointer-y', `${y}px`);
+  };
+
+  const resetHeroPointer = () => {
+    heroRef.current?.style.setProperty('--pointer-x', '0px');
+    heroRef.current?.style.setProperty('--pointer-y', '0px');
+  };
+
+  return (
+    <div className="home-page">
+      <section className="hero hero--interactive" ref={heroRef} onPointerMove={handleHeroPointerMove} onPointerLeave={resetHeroPointer} style={{ backgroundImage: `url(${heroImage})` }}>
+        <div className="hero-shade" />
+        <div className="hero-grid" />
+        <SiteHeader page="home" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} transparent />
+        <div className="hero-content" id="top">
+          <div className="hero-kicker"><span className="kicker-line" /> The new way to move</div>
+          <h1><span className="hero-word">Your</span>{' '}<span className="hero-word">next</span>{' '}<span className="hero-word"><em>journey</em></span><br /><span className="hero-word">starts</span>{' '}<span className="hero-word">here.</span></h1>
+          <p className="hero-copy">Discover bus and railway journeys, explore new routes,<br className="desktop-only" /> and book the moments in between.</p>
+          <div className="hero-footnote"><span>01</span><i /> 04 &nbsp; / &nbsp; Connected journeys across Europe</div>
+        </div>
+        <div className="hero-side-note"><span>SCROLL TO EXPLORE</span><div className="scroll-line" /></div>
+        <BookingPanel {...bookingProps} />
+      </section>
+
+      <Reveal className="intro-section section-wrap">
+        <div className="section-overline"><span>01 /</span> Curated routes, considered differently</div>
+        <div className="intro-layout">
+          <div className="intro-copy">
+            <h2>Travel is the space <br />between <em>here</em> and there.</h2>
+            <p>From early morning platforms to the view that changes everything, TransitIQ makes every part of the journey feel considered.</p>
+            <button className="arrow-link" type="button" onClick={() => onNavigate('network')}>Explore the network <ArrowUpRight size={17} /></button>
+            <div className="mini-stat"><strong>48</strong><span>countries<br />connected</span></div>
+          </div>
+          <div className="collage">
+            <div className="station-photo image-frame"><img src={stationImage} alt="Quiet railway station platform" /></div>
+            <div className="coast-photo image-frame"><img src={coastImage} alt="Cliffs and blue water at the coast" /></div>
+            <div className="collage-note"><span className="note-number">02</span><span>Make room<br />for the view.</span></div>
+            <div className="image-caption">A slower way through<br />the places that matter.</div>
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal className="journeys-section section-wrap">
+        <div className="section-heading-row">
+          <div><div className="section-overline"><span>02 /</span> Take the scenic route</div><h2>Popular <em>journeys</em></h2></div>
+          <div className="heading-aside"><span>Explore the routes our travellers<br />are taking right now.</span><button className="circle-arrow" type="button" onClick={() => onNavigate('journeys')} aria-label="View all journeys"><ArrowRight size={19} /></button></div>
+        </div>
+        <div className="journey-list">{journeys.slice(0, 3).map((journey, index) => <JourneyRow key={journey.code} journey={journey} index={index} />)}</div>
+      </Reveal>
+
+      <Reveal className="network-strip">
+        <div className="network-inner section-wrap">
+          <div className="network-label"><span className="kicker-line dark" /> TransitIQ network</div>
+          <div className="network-statement">One platform.<br /><em>Everywhere.</em></div>
+          <div className="network-detail"><p>Routes that bring cities closer, with the clarity to make choosing your next stop feel effortless.</p><button className="arrow-link light" type="button" onClick={() => onNavigate('network')}>Discover our network <ArrowUpRight size={17} /></button></div>
+          <NetworkLines />
+        </div>
+      </Reveal>
+      <SiteFooter onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+type FeaturePageProps = Omit<HomePageProps, 'bookingProps'>;
+
+function JourneysPage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingProps }: HomePageProps) {
+  return (
+    <PageFrame page="journeys" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="journeys-page">
+      <section className="subpage-hero journeys-page-hero">
+        <div className="section-wrap subpage-hero-copy"><div className="section-overline"><span>01 /</span> The journey starts here</div><h1>Find your <em>way.</em></h1><p>Search thousands of train and bus connections across Europe. One clear view from departure to arrival.</p></div>
+        <BookingPanel {...bookingProps} />
+      </section>
+      <Reveal className="page-content section-wrap">
+        <div className="page-heading-line"><div><div className="section-overline"><span>02 /</span> Live route library</div><h2>Popular <em>right now</em></h2></div><span className="result-count">4,821 routes available today</span></div>
+        <div className="journey-list page-journey-list">{journeys.map((journey, index) => <JourneyRow key={journey.code} journey={journey} index={index} />)}</div>
+        <div className="journey-bottom-note"><span>Can’t find your route?</span><button className="arrow-link" type="button" onClick={() => onNavigate('network')}>Explore the full network <ArrowUpRight size={17} /></button></div>
+      </Reveal>
+    </PageFrame>
+  );
+}
+
+function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
+  const [category, setCategory] = useState<DestinationCategory>('All');
+  const [region, setRegion] = useState<DestinationRegion>('All');
+  const filteredDestinations = destinationCatalog.filter((destination) => {
+    const categoryMatches = category === 'All' || destination.category === category;
+    const regionMatches = region === 'All' || destination.region === region;
+    return categoryMatches && regionMatches;
+  });
+  const visibleDestinations = filteredDestinations.length > 0 ? filteredDestinations : destinationCatalog.slice(0, 2);
+  const feature = visibleDestinations[0];
+  const supporting = visibleDestinations[1] ?? visibleDestinations[0];
+  const filterKey = `${category}-${region}`;
+
+  return (
+    <PageFrame page="destinations" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="destinations-page">
+      <section className="destination-intro section-wrap"><div className="section-overline"><span>01 /</span> Go somewhere worth going</div><h1>See the world<br />from a <em>different</em><br />window.</h1><div className="destination-intro-footer"><p>We connect the cities, coastlines and countryside that make a journey worth taking. Start with a place, then see where the rails lead.</p><button className="circle-arrow" type="button" onClick={() => onNavigate('journeys')} aria-label="Find a journey"><ArrowDownUp size={18} /></button></div></section>
+      <Reveal className="destination-gallery section-wrap">
+        <div className="destination-filter-bar">
+          <div className="destination-filter-group"><span>Travel by</span><div className="destination-pills" role="group" aria-label="Filter by destination category">{(['All', 'Coast', 'City', 'Mountain'] as DestinationCategory[]).map((option) => <button className={category === option ? 'active' : ''} key={option} type="button" onClick={() => setCategory(option)}>{option}</button>)}</div></div>
+          <label className="destination-region-select"><span>Region</span><select value={region} onChange={(event) => setRegion(event.target.value as DestinationRegion)} aria-label="Filter by region"><option value="All">Everywhere</option><option value="Southern Europe">Southern Europe</option><option value="Central Europe">Central Europe</option><option value="Western Europe">Western Europe</option></select><ChevronDown size={14} /></label>
+          <span className="destination-result-count"><strong>{filteredDestinations.length || 0}</strong> of {destinationCatalog.length} places</span>
+        </div>
+        <div className="destination-filter-stage" key={filterKey}>
+          <div className="destination-feature image-frame"><img src={feature.image} alt={`${feature.name} destination`} /><div className="destination-overlay"><span>01 / {feature.region}</span><strong>{feature.name}</strong><small>{feature.route}</small></div><span className="destination-image-index">{feature.category}</span></div>
+          <div className="destination-side image-frame"><img src={supporting.image} alt={`${supporting.name} destination`} /><div className="destination-overlay"><span>02 / {supporting.region}</span><strong>{supporting.name}</strong><small>{supporting.note}</small></div><span className="destination-image-index">{supporting.category}</span></div>
+          <div className="destination-caption"><span>{filteredDestinations.length === 0 ? 'Try another edit' : 'Travel further'}</span><strong>{String(filteredDestinations.length).padStart(2, '0')}</strong><span>places to begin</span></div>
+          {filteredDestinations.length === 0 && <button className="destination-reset" type="button" onClick={() => { setCategory('All'); setRegion('All'); }}>Reset filters <ArrowRight size={15} /></button>}
+        </div>
+      </Reveal>
+      <Reveal className="destination-list section-wrap"><div className="section-overline"><span>02 /</span> Choose your atmosphere</div><div className="destination-list-grid"><DestinationLine title="The coast" meta="Salt air · slow mornings" /><DestinationLine title="The highlands" meta="Mountain air · panoramic routes" /><DestinationLine title="The city" meta="New corners · late arrivals" /></div></Reveal>
+    </PageFrame>
+  );
+}
+
+function DestinationLine({ title, meta }: { title: string; meta: string }) {
+  return <button className="destination-line" type="button"><span>{title}</span><small>{meta}</small><ArrowUpRight size={20} /></button>;
+}
+
+function NetworkPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
+  return (
+    <PageFrame page="network" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="network-page">
+      <section className="network-page-hero"><NetworkLines /><div className="section-wrap network-page-copy"><div className="section-overline"><span>01 /</span> The TransitIQ network</div><h1>One platform.<br /><em>Everywhere.</em></h1><p>From a first-mile connection to the last stop home, our network brings the whole journey together.</p></div><div className="section-wrap network-stats"><div><strong>48</strong><span>countries<br />connected</span></div><div><strong>12k</strong><span>routes<br />mapped</span></div><div><strong>96%</strong><span>on-time<br />connections</span></div></div></section>
+      <Reveal className="network-routes section-wrap"><div className="page-heading-line"><div><div className="section-overline"><span>02 /</span> A closer look</div><h2>Routes with <em>range.</em></h2></div><span className="result-count">Updated 12 Dec 2026</span></div><div className="network-route-grid"><NetworkRoute number="01" region="Western line" route="London — Paris — Amsterdam" detail="12 operators · 94 daily departures" /><NetworkRoute number="02" region="Alpine line" route="Zürich — Chur — Tirano" detail="8 operators · 36 daily departures" /><NetworkRoute number="03" region="Mediterranean line" route="Madrid — Barcelona — Marseille" detail="15 operators · 52 daily departures" /></div></Reveal>
+      <Reveal className="network-quote"><div className="section-wrap"><Sparkles size={20} /><p>“The best journey is the one that leaves room for the unexpected.”</p><span>— The TransitIQ principle</span></div></Reveal>
+    </PageFrame>
+  );
+}
+
+function NetworkRoute({ number, region, route, detail }: { number: string; region: string; route: string; detail: string }) {
+  return <div className="network-route"><span className="route-number">{number}</span><div><small>{region}</small><strong>{route}</strong><span>{detail}</span></div><ArrowUpRight size={21} /></div>;
+}
+
+function AboutPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
+  return (
+    <PageFrame page="about" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="about-page">
+      <section className="about-hero section-wrap"><div className="section-overline"><span>01 /</span> A better way to move</div><h1>Good journeys<br />change the way<br />we <em>arrive.</em></h1><div className="about-hero-aside"><p>TransitIQ is a travel platform for people who believe getting there is part of being there.</p><button className="arrow-link" type="button" onClick={() => onNavigate('journeys')}>Find your next journey <ArrowUpRight size={17} /></button></div></section>
+      <Reveal className="about-principles"><div className="section-wrap"><div className="section-overline"><span>02 /</span> What we believe</div><div className="principle-grid"><Principle icon={<Globe2 size={21} />} title="Go further" text="The best routes are not always the fastest. We help you see more of the world in between." /><Principle icon={<ShieldCheck size={21} />} title="Move with confidence" text="Clear information, trusted operators and one considered experience from search to arrival." /><Principle icon={<Sparkles size={21} />} title="Leave room" text="Travel should feel open, not over-planned. Choose your route and keep the rest for the view." /></div></div></Reveal>
+      <Reveal className="about-photo-section section-wrap"><div className="about-photo image-frame"><img src={heroImage} alt="Train moving through the Swiss Alps" /></div><div className="about-photo-copy"><span className="section-overline"><span>03 /</span> The long way around</span><h2>Made for the<br /><em>in-between.</em></h2><p>TransitIQ brings the practical and the poetic together, so the journey feels as considered as the place you are going.</p></div></Reveal>
+      <div className="about-cta section-wrap"><span>Ready when you are.</span><button className="arrow-link" type="button" onClick={() => onNavigate('journeys')}>Start exploring <ArrowUpRight size={17} /></button></div>
+    </PageFrame>
+  );
+}
+
+function Principle({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+  return <div className="principle"><span className="principle-icon">{icon}</span><h3>{title}</h3><p>{text}</p></div>;
+}
+
+function SiteFooter({ onNavigate }: { onNavigate: (page: Page) => void }) {
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  return <footer className="footer section-wrap"><a className="brand footer-brand" href="/" onClick={(event) => { event.preventDefault(); onNavigate('home'); }}><span className="brand-mark dark-mark"><span /><span /><span /></span><span>Transit<span>IQ</span></span></a><div className="footer-meta"><span>Every journey, beautifully connected.</span><span>© 2025 TransitIQ</span></div><div className="footer-links"><button type="button" onClick={() => onNavigate('about')}>Journal</button><button type="button" onClick={() => onNavigate('about')}>Help centre</button><button type="button" onClick={() => onNavigate('about')}>Instagram ↗</button></div><button className="back-top" type="button" onClick={scrollToTop}><ArrowUp size={14} /><span>Back to top</span></button></footer>;
+}
+
+function NetworkLines() {
+  return <div className="network-map-lines" aria-hidden="true"><span /><span /><span /><span /></div>;
+}
+
+type BookingPanelProps = {
+  travelMode: TravelMode;
+  setTravelMode: (mode: TravelMode) => void;
+  from: string;
+  to: string;
+  setFrom: (value: string) => void;
+  setTo: (value: string) => void;
+  passengers: number;
+  setPassengers: (value: number) => void;
+  swapLocations: () => void;
+  searchJourneys: () => void;
+  searching: boolean;
+};
+
+function BookingPanel({ travelMode, setTravelMode, from, to, setFrom, setTo, passengers, setPassengers, swapLocations, searchJourneys, searching }: BookingPanelProps) {
+  return <div className="booking-panel"><div className="booking-topline"><div className="mode-tabs" role="tablist" aria-label="Journey type">{(['Train', 'Bus'] as TravelMode[]).map((mode) => <button className={travelMode === mode ? 'selected' : ''} key={mode} type="button" onClick={() => setTravelMode(mode)} role="tab" aria-selected={travelMode === mode}>{mode === 'Train' ? <TrainFront size={17} /> : <BusFront size={17} />}{mode}</button>)}</div><span className="panel-helper">Search the whole journey</span></div><div className="booking-fields"><label className="booking-field location-field"><span>From</span><div className="field-input"><MapPin size={15} /><input value={from} onChange={(event) => setFrom(event.target.value)} aria-label="Departure location" /></div></label><button className="swap-button" type="button" onClick={swapLocations} aria-label="Swap departure and destination"><ArrowDownUp size={15} /></button><label className="booking-field location-field"><span>To</span><div className="field-input"><MapPin size={15} /><input value={to} onChange={(event) => setTo(event.target.value)} aria-label="Destination" /></div></label><label className="booking-field date-field"><span>Departure</span><div className="field-input"><CalendarDays size={15} /><input type="text" value="Tue, 14 Jan" readOnly aria-label="Departure date" /></div></label><label className="booking-field date-field return-field"><span>Return <small>Optional</small></span><div className="field-input"><CalendarDays size={15} /><input type="text" value="Add date" readOnly aria-label="Return date" /></div></label><label className="booking-field passenger-field"><span>Passengers</span><div className="passenger-control"><UsersRound size={15} /><button type="button" onClick={() => setPassengers(Math.max(1, passengers - 1))} aria-label="Remove passenger">−</button><strong>{passengers}</strong><button type="button" onClick={() => setPassengers(passengers + 1)} aria-label="Add passenger">+</button></div></label><button className={`search-button ${searching ? 'is-loading' : ''}`} type="button" onClick={searchJourneys} disabled={searching}>{searching ? <><span className="search-spinner" /> Searching</> : <><Search size={18} /> Search</>}</button></div></div>;
+}
+
+function JourneyRow({ journey, index }: { journey: Journey; index: number }) {
+  return <button className="journey-row" type="button"><div className={`journey-index ${journey.accent}`}>0{index + 1}</div><div className="journey-operator"><span className="operator-icon">{journey.mode === 'Train' ? <TrainFront size={18} /> : <BusFront size={18} />}</span><div><strong>{journey.operator}</strong><span>{journey.code} <i>·</i> {journey.mode}</span></div></div><div className="journey-route"><strong>{journey.from}</strong><span className="route-track"><i /><span /><i /></span><strong>{journey.to}</strong></div><div className="journey-detail"><span><Clock3 size={14} /> {journey.duration}</span><span>{journey.fare}</span></div><div className="journey-arrow"><ArrowUpRight size={21} /></div></button>;
+}
+
+export default App;
