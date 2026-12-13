@@ -40,6 +40,10 @@ const stationImage =
   'https://images.pexels.com/photos/17315130/pexels-photo-17315130.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
 const coastImage =
   'https://images.pexels.com/photos/12355020/pexels-photo-12355020.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+const windowImage =
+  'https://images.pexels.com/photos/35125523/pexels-photo-35125523.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+const modernTrainImage =
+  'https://images.pexels.com/photos/20058981/pexels-photo-20058981.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
 
 const journeys: Journey[] = [
   { operator: 'Eurostar', mode: 'Train', from: 'London', to: 'Paris', code: 'ES 9014', duration: '2h 16m', fare: 'from £49', accent: 'blue' },
@@ -64,9 +68,9 @@ const destinationCatalog: Destination[] = [
   { name: 'Amalfi Coast', category: 'Coast', region: 'Southern Europe', image: coastImage, route: 'Naples · Sorrento · Salerno', note: 'Salt air, slow mornings' },
   { name: 'Vienna', category: 'City', region: 'Central Europe', image: stationImage, route: 'From €29 by rail', note: 'New corners, late arrivals' },
   { name: 'Swiss Alps', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'Zürich · Chur · Tirano', note: 'Panoramic routes, clear air' },
-  { name: 'Paris', category: 'City', region: 'Western Europe', image: stationImage, route: 'London · Paris · Amsterdam', note: 'A classic, seen differently' },
+  { name: 'Paris', category: 'City', region: 'Western Europe', image: modernTrainImage, route: 'London · Paris · Amsterdam', note: 'A classic, seen differently' },
   { name: 'Cornwall', category: 'Coast', region: 'Western Europe', image: coastImage, route: 'London · Exeter · St Ives', note: 'Clifftops and open water' },
-  { name: 'Chur', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'From CHF 38 by rail', note: 'The long way around' },
+  { name: 'Chur', category: 'Mountain', region: 'Central Europe', image: windowImage, route: 'From CHF 38 by rail', note: 'The long way around' },
 ];
 
 const navItems: { label: string; page: Page }[] = [
@@ -281,6 +285,7 @@ function HomePage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingProps 
           <div className="collage">
             <div className="station-photo image-frame"><img src={stationImage} alt="Quiet railway station platform" /></div>
             <div className="coast-photo image-frame"><img src={coastImage} alt="Cliffs and blue water at the coast" /></div>
+            <div className="window-photo image-frame"><img src={windowImage} alt="Autumn landscape seen from a train cabin" /></div>
             <div className="collage-note"><span className="note-number">02</span><span>Make room<br />for the view.</span></div>
             <div className="image-caption">A slower way through<br />the places that matter.</div>
           </div>
@@ -329,6 +334,7 @@ function JourneysPage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingPr
 function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
   const [category, setCategory] = useState<DestinationCategory>('All');
   const [region, setRegion] = useState<DestinationRegion>('All');
+  const [slideCoverActive, setSlideCoverActive] = useState(true);
   const filteredDestinations = destinationCatalog.filter((destination) => {
     const categoryMatches = category === 'All' || destination.category === category;
     const regionMatches = region === 'All' || destination.region === region;
@@ -338,6 +344,12 @@ function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: Fea
   const feature = visibleDestinations[0];
   const supporting = visibleDestinations[1] ?? visibleDestinations[0];
   const filterKey = `${category}-${region}`;
+
+  useEffect(() => {
+    setSlideCoverActive(true);
+    const coverTimer = window.setTimeout(() => setSlideCoverActive(false), 760);
+    return () => window.clearTimeout(coverTimer);
+  }, [filterKey]);
 
   return (
     <PageFrame page="destinations" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="destinations-page">
@@ -349,6 +361,7 @@ function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: Fea
           <span className="destination-result-count"><strong>{filteredDestinations.length || 0}</strong> of {destinationCatalog.length} places</span>
         </div>
         <div className="destination-filter-stage" key={filterKey}>
+          <div className={`destination-slide-cover ${slideCoverActive ? 'is-active' : ''}`} aria-hidden="true"><div className="destination-cover-logo"><span className="brand-mark"><span /><span /><span /></span><span>Transit<span>IQ</span></span></div><span>Finding your next view</span></div>
           <div className="destination-feature image-frame"><img src={feature.image} alt={`${feature.name} destination`} /><div className="destination-overlay"><span>01 / {feature.region}</span><strong>{feature.name}</strong><small>{feature.route}</small></div><span className="destination-image-index">{feature.category}</span></div>
           <div className="destination-side image-frame"><img src={supporting.image} alt={`${supporting.name} destination`} /><div className="destination-overlay"><span>02 / {supporting.region}</span><strong>{supporting.name}</strong><small>{supporting.note}</small></div><span className="destination-image-index">{supporting.category}</span></div>
           <div className="destination-caption"><span>{filteredDestinations.length === 0 ? 'Try another edit' : 'Travel further'}</span><strong>{String(filteredDestinations.length).padStart(2, '0')}</strong><span>places to begin</span></div>
