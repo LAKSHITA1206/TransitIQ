@@ -404,10 +404,10 @@ a { color: inherit; text-decoration: none; }
 /* Cinematic motion system */
 .page-transition { animation: page-in .48s cubic-bezier(.22,1,.36,1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-.hero { overflow: hidden; }
+.hero { overflow: visible; }
 .hero::before { content: ''; position: absolute; inset: 0; z-index: 0; background: var(--ice); clip-path: inset(0 0 0 0); pointer-events: none; animation: hero-unmask 1.1s cubic-bezier(.22,1,.36,1) .05s forwards; }
 @keyframes hero-unmask { to { clip-path: inset(0 100% 0 0); } }
-.hero::after { content: ''; position: absolute; inset: -30% -20%; z-index: 0; background: linear-gradient(112deg, transparent 35%, rgba(174, 229, 248, .16) 49%, transparent 61%); pointer-events: none; animation: hero-light 9s ease-in-out 1.1s infinite; }
+.hero::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(112deg, transparent 35%, rgba(174, 229, 248, .16) 49%, transparent 61%); pointer-events: none; animation: hero-light 9s ease-in-out 1.1s infinite; }
 @keyframes hero-light { 0%, 100% { transform: translateX(-22%); opacity: 0; } 35% { opacity: 1; } 68% { transform: translateX(22%); opacity: .5; } }
 .hero--interactive { background-position: calc(50% + var(--pointer-x, 0px)) calc(57% + var(--pointer-y, 0px)); transition: background-position .65s cubic-bezier(.22,1,.36,1); }
 .hero .topbar { animation: nav-in .7s cubic-bezier(.22,1,.36,1) .55s both; }
