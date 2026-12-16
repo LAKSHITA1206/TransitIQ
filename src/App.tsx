@@ -62,15 +62,17 @@ type Destination = {
   image: string;
   route: string;
   note: string;
+  mapX: number;
+  mapY: number;
 };
 
 const destinationCatalog: Destination[] = [
-  { name: 'Amalfi Coast', category: 'Coast', region: 'Southern Europe', image: coastImage, route: 'Naples · Sorrento · Salerno', note: 'Salt air, slow mornings' },
-  { name: 'Vienna', category: 'City', region: 'Central Europe', image: stationImage, route: 'From €29 by rail', note: 'New corners, late arrivals' },
-  { name: 'Swiss Alps', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'Zürich · Chur · Tirano', note: 'Panoramic routes, clear air' },
-  { name: 'Paris', category: 'City', region: 'Western Europe', image: modernTrainImage, route: 'London · Paris · Amsterdam', note: 'A classic, seen differently' },
-  { name: 'Cornwall', category: 'Coast', region: 'Western Europe', image: coastImage, route: 'London · Exeter · St Ives', note: 'Clifftops and open water' },
-  { name: 'Chur', category: 'Mountain', region: 'Central Europe', image: windowImage, route: 'From CHF 38 by rail', note: 'The long way around' },
+  { name: 'Amalfi Coast', category: 'Coast', region: 'Southern Europe', image: coastImage, route: 'Naples · Sorrento · Salerno', note: 'Salt air, slow mornings', mapX: 55, mapY: 76 },
+  { name: 'Vienna', category: 'City', region: 'Central Europe', image: stationImage, route: 'From €29 by rail', note: 'New corners, late arrivals', mapX: 67, mapY: 43 },
+  { name: 'Swiss Alps', category: 'Mountain', region: 'Central Europe', image: heroImage, route: 'Zürich · Chur · Tirano', note: 'Panoramic routes, clear air', mapX: 58, mapY: 56 },
+  { name: 'Paris', category: 'City', region: 'Western Europe', image: modernTrainImage, route: 'London · Paris · Amsterdam', note: 'A classic, seen differently', mapX: 39, mapY: 45 },
+  { name: 'Cornwall', category: 'Coast', region: 'Western Europe', image: coastImage, route: 'London · Exeter · St Ives', note: 'Clifftops and open water', mapX: 27, mapY: 50 },
+  { name: 'Chur', category: 'Mountain', region: 'Central Europe', image: windowImage, route: 'From CHF 38 by rail', note: 'The long way around', mapX: 59, mapY: 63 },
 ];
 
 const navItems: { label: string; page: Page }[] = [
@@ -336,6 +338,7 @@ function JourneysPage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingPr
 function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
   const [category, setCategory] = useState<DestinationCategory>('All');
   const [region, setRegion] = useState<DestinationRegion>('All');
+  const [selectedDestinationName, setSelectedDestinationName] = useState<string | null>(null);
   const [slideCoverActive, setSlideCoverActive] = useState(true);
   const filteredDestinations = destinationCatalog.filter((destination) => {
     const categoryMatches = category === 'All' || destination.category === category;
@@ -343,26 +346,29 @@ function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: Fea
     return categoryMatches && regionMatches;
   });
   const visibleDestinations = filteredDestinations.length > 0 ? filteredDestinations : destinationCatalog.slice(0, 2);
-  const feature = visibleDestinations[0];
-  const supporting = visibleDestinations[1] ?? visibleDestinations[0];
+  const selectedDestination = filteredDestinations.find((destination) => destination.name === selectedDestinationName);
+  const feature = selectedDestination ?? visibleDestinations[0];
+  const supporting = visibleDestinations.find((destination) => destination.name !== feature.name) ?? visibleDestinations[0];
   const filterKey = `${category}-${region}`;
+  const viewKey = `${filterKey}-${feature.name}`;
 
   useEffect(() => {
     setSlideCoverActive(true);
     const coverTimer = window.setTimeout(() => setSlideCoverActive(false), 760);
     return () => window.clearTimeout(coverTimer);
-  }, [filterKey]);
+  }, [viewKey]);
 
   return (
     <PageFrame page="destinations" onNavigate={onNavigate} showMobileMenu={showMobileMenu} setShowMobileMenu={setShowMobileMenu} className="destinations-page">
       <section className="destination-intro section-wrap"><div className="destination-intro-index" aria-hidden="true">A / 04</div><div className="section-overline"><span>01 /</span> Go somewhere worth going</div><h1>See the world<br />from a <em>different</em><br />window.</h1><div className="destination-intro-footer"><p>We connect the cities, coastlines and countryside that make a journey worth taking. Start with a place, then see where the rails lead.</p><button className="circle-arrow" type="button" onClick={() => onNavigate('journeys')} aria-label="Find a journey"><ArrowDownUp size={18} /></button></div></section>
       <Reveal className="destination-gallery section-wrap">
+        <DestinationMap destinations={filteredDestinations} selectedName={filteredDestinations.length > 0 ? feature.name : ''} onSelect={setSelectedDestinationName} />
         <div className="destination-filter-bar">
           <div className="destination-filter-group"><span>Travel by</span><div className="destination-pills" role="group" aria-label="Filter by destination category">{(['All', 'Coast', 'City', 'Mountain'] as DestinationCategory[]).map((option) => <button className={category === option ? 'active' : ''} key={option} type="button" onClick={() => setCategory(option)}>{option}</button>)}</div></div>
           <label className="destination-region-select"><span>Region</span><select value={region} onChange={(event) => setRegion(event.target.value as DestinationRegion)} aria-label="Filter by region"><option value="All">Everywhere</option><option value="Southern Europe">Southern Europe</option><option value="Central Europe">Central Europe</option><option value="Western Europe">Western Europe</option></select><ChevronDown size={14} /></label>
           <span className="destination-result-count"><strong>{filteredDestinations.length || 0}</strong> of {destinationCatalog.length} places</span>
         </div>
-        <div className="destination-filter-stage" key={filterKey}>
+        <div className="destination-filter-stage" key={viewKey}>
           <div className={`destination-slide-cover ${slideCoverActive ? 'is-active' : ''}`} aria-hidden="true"><div className="destination-cover-logo"><span className="brand-mark"><span /><span /><span /></span><span>Transit<span>IQ</span></span></div><span>Finding your next view</span></div>
           <div className="destination-feature image-frame"><img src={feature.image} alt={`${feature.name} destination`} /><div className="destination-overlay"><span>01 / {feature.region}</span><strong>{feature.name}</strong><small>{feature.route}</small></div><span className="destination-image-index">{feature.category}</span></div>
           <div className="destination-side image-frame"><img src={supporting.image} alt={`${supporting.name} destination`} /><div className="destination-overlay"><span>02 / {supporting.region}</span><strong>{supporting.name}</strong><small>{supporting.note}</small></div><span className="destination-image-index">{supporting.category}</span></div>
@@ -372,6 +378,25 @@ function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: Fea
       </Reveal>
       <Reveal className="destination-list section-wrap"><div className="section-overline"><span>02 /</span> Choose your atmosphere</div><div className="destination-list-grid"><DestinationLine title="The coast" meta="Salt air · slow mornings" /><DestinationLine title="The highlands" meta="Mountain air · panoramic routes" /><DestinationLine title="The city" meta="New corners · late arrivals" /></div></Reveal>
     </PageFrame>
+  );
+}
+
+function DestinationMap({ destinations, selectedName, onSelect }: { destinations: Destination[]; selectedName: string; onSelect: (name: string) => void }) {
+  const availableNames = new Set(destinations.map((destination) => destination.name));
+
+  return (
+    <div className="destination-map">
+      <div className="destination-map-heading"><div><span className="section-overline"><span>Atlas /</span> Regional edit</span><strong>Choose a point of view.</strong></div><span>{destinations.length} {destinations.length === 1 ? 'place' : 'places'} in view</span></div>
+      <div className="destination-map-plot">
+        <svg viewBox="0 0 800 330" aria-hidden="true"><path className="map-land" d="M139 68 190 42 244 52 286 34 342 48 395 34 452 52 507 44 558 68 625 70 681 112 645 145 674 178 645 198 604 197 582 232 536 221 504 246 461 237 428 270 381 255 349 276 309 253 270 265 230 238 190 240 162 211 126 204 141 169 111 145Z" /><path className="map-route map-route-a" d="M197 104 C282 82 354 117 421 148 S552 160 646 137" /><path className="map-route map-route-b" d="M278 216 C347 180 412 171 495 192 S581 214 629 188" /><path className="map-route map-route-c" d="M392 54 C412 103 415 139 454 181 S476 231 506 266" /></svg>
+        {destinationCatalog.map((destination) => {
+          const isAvailable = availableNames.has(destination.name);
+          const isSelected = selectedName === destination.name;
+          return <button className={`map-pin ${isAvailable ? 'is-available' : 'is-muted'} ${isSelected ? 'is-selected' : ''}`} key={destination.name} type="button" style={{ left: `${destination.mapX}%`, top: `${destination.mapY}%` }} onClick={() => onSelect(destination.name)} disabled={!isAvailable} aria-label={`Show ${destination.name}`} aria-pressed={isSelected}><span className="map-pin-core" /><span className="map-pin-label">{destination.name}</span></button>;
+        })}
+      </div>
+      <div className="destination-map-footer"><span><i className="map-key-dot" /> Curated by TransitIQ</span><span>Click an active point to update the gallery</span></div>
+    </div>
   );
 }
 
