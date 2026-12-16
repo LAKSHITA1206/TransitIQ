@@ -329,10 +329,52 @@ function JourneysPage({ onNavigate, showMobileMenu, setShowMobileMenu, bookingPr
       <Reveal className="page-content section-wrap">
         <div className="page-heading-line"><div><div className="section-overline"><span>02 /</span> Live route library</div><h2>Popular <em>right now</em></h2></div><span className="result-count">4,821 routes available today</span></div>
         <div className="journey-list page-journey-list">{journeys.map((journey, index) => <JourneyRow key={journey.code} journey={journey} index={index} />)}</div>
-        <div className="journey-bottom-note"><span>Can’t find your route?</span><button className="arrow-link" type="button" onClick={() => onNavigate('network')}>Explore the full network <ArrowUpRight size={17} /></button></div>
+        <div className="journey-bottom-note"><span>Can’t find your route?</span><div className="journey-bottom-actions"><button className="arrow-link" type="button" onClick={() => document.getElementById('seat-selection')?.scrollIntoView({ behavior: 'smooth' })}>Preview the carriage <ArrowRight size={17} /></button><button className="arrow-link" type="button" onClick={() => onNavigate('network')}>Explore the full network <ArrowUpRight size={17} /></button></div></div>
       </Reveal>
+      <Reveal className="seat-selection-section section-wrap"><SeatPicker /></Reveal>
     </PageFrame>
   );
+}
+
+const cabinRows = [
+  { number: '01', seats: ['1A', '1B', '1C', '1D'] },
+  { number: '02', seats: ['2A', '2B', '2C', '2D'] },
+  { number: '03', seats: ['3A', '3B', '3C', '3D'] },
+  { number: '04', seats: ['4A', '4B', '4C', '4D'] },
+  { number: '05', seats: ['5A', '5B', '5C', '5D'] },
+  { number: '06', seats: ['6A', '6B', '6C', '6D'] },
+];
+
+const unavailableSeats = new Set(['1B', '2D', '4A', '5C', '6D']);
+
+function SeatPicker() {
+  const [selectedSeat, setSelectedSeat] = useState<string | null>(null);
+  const [isHeld, setIsHeld] = useState(false);
+
+  const chooseSeat = (seat: string) => {
+    setSelectedSeat(seat);
+    setIsHeld(false);
+  };
+
+  return (
+    <section id="seat-selection" className="seat-picker">
+      <div className="seat-picker-heading"><div><div className="section-overline"><span>03 /</span> Inside the carriage</div><h2>Take the <em>window seat.</em></h2><p>Move through the carriage, then choose the view you want to wake up to.</p></div><div className="seat-picker-route"><span>Eurostar · ES 9014</span><strong>London → Paris</strong><small>Carriage 07 · Standard Premier</small></div></div>
+      <div className="train-cabin-scene">
+        <div className="cabin-ceiling"><span>CAR 07</span><i /><span>FRONT</span></div>
+        <div className="cabin-windows"><i /><i /><i /><i /><i /></div>
+        <div className="cabin-floor" aria-hidden="true" />
+        <div className="seat-map" aria-label="Train seat map">
+          {cabinRows.map((row) => <div className="cabin-row" key={row.number}><span className="cabin-row-number">{row.number}</span><CabinSeat id={row.seats[0]} selected={selectedSeat === row.seats[0]} unavailable={unavailableSeats.has(row.seats[0])} onSelect={chooseSeat} /><CabinSeat id={row.seats[1]} selected={selectedSeat === row.seats[1]} unavailable={unavailableSeats.has(row.seats[1])} onSelect={chooseSeat} /><span className="cabin-aisle" aria-hidden="true" /><CabinSeat id={row.seats[2]} selected={selectedSeat === row.seats[2]} unavailable={unavailableSeats.has(row.seats[2])} onSelect={chooseSeat} /><CabinSeat id={row.seats[3]} selected={selectedSeat === row.seats[3]} unavailable={unavailableSeats.has(row.seats[3])} onSelect={chooseSeat} /></div>)}
+        </div>
+        <div className="cabin-side-label cabin-side-label-left">WINDOW</div><div className="cabin-side-label cabin-side-label-right">WINDOW</div>
+      </div>
+      <div className="seat-picker-footer"><div className="seat-legend"><span><i className="seat-legend-dot available" /> Available</span><span><i className="seat-legend-dot selected" /> Your seat</span><span><i className="seat-legend-dot unavailable" /> Occupied</span></div><div className="seat-selection-summary"><span>{selectedSeat ? `Seat ${selectedSeat} selected` : 'Choose a seat to continue'}</span><button className={`seat-hold-button ${isHeld ? 'is-held' : ''}`} type="button" disabled={!selectedSeat} onClick={() => setIsHeld(true)}>{isHeld ? 'Seat held' : 'Hold this seat'} <ArrowRight size={15} /></button></div></div>
+    </section>
+  );
+}
+
+function CabinSeat({ id, selected, unavailable, onSelect }: { id: string; selected: boolean; unavailable: boolean; onSelect: (seat: string) => void }) {
+  return <button className={`cabin-seat ${selected ? 'is-selected' : ''} ${unavailable ? 'is-unavailable' : ''}`} type="button" disabled={unavailable} onClick={() => onSelect(id)} aria-label={`Seat ${id}${unavailable ? ', occupied' : ''}`} aria-pressed={selected}><span>{id}</span></button>;
 }
 
 function DestinationsPage({ onNavigate, showMobileMenu, setShowMobileMenu }: FeaturePageProps) {
