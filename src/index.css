@@ -594,7 +594,7 @@ a { color: inherit; text-decoration: none; }
 .journeys-page .subpage-topbar .language-dot::after { background: rgba(255,255,255,.7); }
 .journeys-page .subpage-topbar .outline-button { border-color: rgba(255,255,255,.7); color: #fff; }
 .journeys-page .subpage-topbar .mobile-menu-button { color: #fff; }
-.journeys-page .subpage-hero { min-height: 650px; padding-top: 94px; overflow: hidden; background: var(--navy); }
+.journeys-page .subpage-hero { min-height: 650px; padding-top: 94px; overflow: visible; background: var(--navy); }
 .journeys-page .subpage-hero-copy { position: relative; z-index: 2; }
 .journeys-page .subpage-hero-copy h1 { max-width: 760px; margin-top: 25px; color: #fff; font-size: clamp(82px, 11vw, 156px); letter-spacing: -.075em; line-height: .78; }
 .journeys-page .subpage-hero-copy p { max-width: 330px; color: rgba(255,255,255,.63); }
