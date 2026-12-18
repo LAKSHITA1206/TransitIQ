@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createSeatBooking, loadSeatBookings, removeSeatBooking, saveSeatBooking, type SeatBooking } from '@/seatBookings';
 import {
   ArrowDownUp,
   ArrowRight,
@@ -345,15 +346,66 @@ const cabinRows = [
   { number: '06', seats: ['6A', '6B', '6C', '6D'] },
 ];
 
-const unavailableSeats = new Set(['1B', '2D', '4A', '5C', '6D']);
+const baseUnavailableSeats = new Set(['1B', '2D', '4A', '5C', '6D']);
+
+const SEAT_PICKER_SERVICE = {
+  scheduleCode: 'ES 9014',
+  route: 'London → Paris',
+  carriage: 'Carriage 07 · Standard Premier',
+  seatClass: 'Standard Premier',
+  fare: 49,
+};
 
 function SeatPicker() {
+  const [bookings, setBookings] = useState<SeatBooking[]>(() => loadSeatBookings());
   const [selectedSeat, setSelectedSeat] = useState<string | null>(null);
   const [isHeld, setIsHeld] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [holdError, setHoldError] = useState('');
+
+  const activeHold = bookings.find((booking) => booking.scheduleCode === SEAT_PICKER_SERVICE.scheduleCode) ?? null;
+  const unavailableSeats = new Set(baseUnavailableSeats);
+  bookings.forEach((booking) => unavailableSeats.add(booking.seat));
 
   const chooseSeat = (seat: string) => {
     setSelectedSeat(seat);
     setIsHeld(false);
+    setHoldError('');
+  };
+
+  const holdSeat = () => {
+    if (!selectedSeat) return;
+    setIsSaving(true);
+    setHoldError('');
+    window.setTimeout(() => {
+      try {
+        const booking = createSeatBooking({
+          scheduleCode: SEAT_PICKER_SERVICE.scheduleCode,
+          route: SEAT_PICKER_SERVICE.route,
+          carriage: SEAT_PICKER_SERVICE.carriage,
+          seat: selectedSeat,
+          seatClass: SEAT_PICKER_SERVICE.seatClass,
+          fare: SEAT_PICKER_SERVICE.fare,
+        });
+        saveSeatBooking(booking);
+        setBookings(loadSeatBookings());
+        setIsHeld(true);
+      } catch {
+        setHoldError('We could not hold that seat. Please try again.');
+      } finally {
+        setIsSaving(false);
+      }
+    }, 550);
+  };
+
+  const releaseHold = () => {
+    if (!activeHold) return;
+    removeSeatBooking(activeHold.id);
+    setBookings(loadSeatBookings());
+    if (selectedSeat === activeHold.seat) {
+      setSelectedSeat(null);
+      setIsHeld(false);
+    }
   };
 
   return (
@@ -368,7 +420,7 @@ function SeatPicker() {
         </div>
         <div className="cabin-side-label cabin-side-label-left">WINDOW</div><div className="cabin-side-label cabin-side-label-right">WINDOW</div>
       </div>
-      <div className="seat-picker-footer"><div className="seat-legend"><span><i className="seat-legend-dot available" /> Available</span><span><i className="seat-legend-dot selected" /> Your seat</span><span><i className="seat-legend-dot unavailable" /> Occupied</span></div><div className="seat-selection-summary"><span>{selectedSeat ? `Seat ${selectedSeat} selected` : 'Choose a seat to continue'}</span><button className={`seat-hold-button ${isHeld ? 'is-held' : ''}`} type="button" disabled={!selectedSeat} onClick={() => setIsHeld(true)}>{isHeld ? 'Seat held' : 'Hold this seat'} <ArrowRight size={15} /></button></div></div>
+      <div className="seat-picker-footer"><div className="seat-legend"><span><i className="seat-legend-dot available" /> Available</span><span><i className="seat-legend-dot selected" /> Your seat</span><span><i className="seat-legend-dot unavailable" /> Occupied</span></div><div className="seat-selection-summary"><span>{isHeld && activeHold ? `Seat ${activeHold.seat} held · PNR ${activeHold.pnr}` : holdError || (selectedSeat ? `Seat ${selectedSeat} selected` : 'Choose a seat to continue')}</span><div className="seat-hold-actions"><button className={`seat-hold-button ${isHeld ? 'is-held' : ''}`} type="button" disabled={!selectedSeat || isSaving || Boolean(activeHold)} onClick={holdSeat}>{isHeld ? 'Seat held' : isSaving ? 'Holding…' : 'Hold this seat'} <ArrowRight size={15} /></button>{activeHold && <button className="seat-release-button" type="button" onClick={releaseHold}>Release</button>}</div></div></div>
     </section>
   );
 }
